@@ -1,94 +1,75 @@
-# 🏋️ Fitness For Life — Frontend Web Application
+# Fitness For Life
 
-A modern, full-stack fitness and wellness management platform built with **Next.js 16 (App Router)**, **React 19**, **Tailwind CSS v4**, **HeroUI**, **Better Auth**, and **Stripe Checkout**.
+[Live site](https://fitness-for-life-client.vercel.app/) · [Backend repository](https://github.com/kawser0x/fitness-for-life-server) · [Case study](https://portfolio-k-five.vercel.app/projects/fitness-for-life)
 
----
+Members browse classes, save favorites and book sessions through Stripe Checkout. Trainers manage their classes and rosters. Administrators review submissions and monitor activity through Recharts dashboards.
 
-## 🔗 Live Links & Repositories
+[![Checks](https://github.com/kawser0x/Fitness-For-Life-Client/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/kawser0x/Fitness-For-Life-Client/actions/workflows/checks.yml)
 
-- 🌐 **Frontend Live Application**: [https://fitness-for-life-client.vercel.app/](https://fitness-for-life-client.vercel.app/)
-- 🐙 **Frontend GitHub Repository**: [https://github.com/kawser0x/Fitness-For-Life-Client](https://github.com/kawser0x/Fitness-For-Life-Client)
-- ⚡ **Backend Live API Server**: [https://fitness-for-life-server.vercel.app/](https://fitness-for-life-server.vercel.app/)
-- 🐙 **Backend GitHub Repository**: [https://github.com/kawser0x/fitness-for-life-server](https://github.com/kawser0x/fitness-for-life-server)
+![Fitness For Life home page and class navigation](docs/preview.png)
 
----
+## How a class booking works
 
-## ✨ Key Features
+I integrated the class payment page with Stripe Checkout and the booking API. This repository contains the Next.js application, Better Auth configuration and server-side checkout routes. The separate API manages class and booking records.
 
-### 👤 Multi-Role Dashboard Architecture
-- **Student Members**: Browse workout classes, save favorite workouts, book sessions via Stripe Checkout, track enrolled classes, and apply to become certified trainers.
-- **Certified Trainers**: Submit new workout classes for Admin approval, manage authored fitness programs, view enrolled student rosters, publish articles on the Community Forum, and review trainer statistics.
-- **Super Administrators**: Overview platform growth, approve/reject pending trainer applications, manage class listings, moderate forum posts, toggle user block/unblock statuses (Soft Block), promote members to Admin, and review payment transactions.
-
-### 💳 Stripe Hosted Checkout Integration
-- Secure server-to-server booking persistence upon successful Stripe payment completion.
-- Automated `bookingCount` increments and "Already Booked" button state recognition.
-
-### 📊 Live Recharts Visual Analytics
-- **Platform Growth & Revenue ($)**: 7-month rolling trajectory Area Chart tracking live revenue and member subscription growth.
-- **Class Category Ratio**: Dynamic Donut/Pie Chart illustrating workout category distribution across MongoDB collections.
-
-### 💬 Interactive Community Forum
-- Multi-role discussion forum supporting article publishing, liking/disliking (one vote per user rule), commenting, and author/trainer/admin message moderation.
-
-### 🛡️ Built-in Authorization & Role Protection
-- Role-based action scoping: Trainer and Admin accounts automatically blur and disable class booking and favoriting buttons on class details pages.
-- Client-side hydration safety checks preventing SSR/Client mismatch warnings.
-
----
-
-## 🛠️ Tech Stack
-
-- **Framework**: [Next.js 16 (Turbopack App Router)](https://nextjs.org/)
-- **UI Library**: [React 19](https://react.dev/), [HeroUI v3](https://heroui.com/), [Tailwind CSS v4](https://tailwindcss.com/)
-- **State & Animations**: [Framer Motion](https://www.framer.com/motion/), [Recharts](https://recharts.org/), [React Icons](https://react-icons.github.io/react-icons/)
-- **Authentication & Security**: [Better Auth](https://www.better-auth.com/), JWT Token Generation
-- **Payments**: [Stripe JS SDK](https://stripe.com/)
-- **Notifications**: [React Toastify](https://fkhadra.github.io/react-toastify/)
-
----
-
-## 🚀 Local Development Setup
-
-### 1. Prerequisites
-Ensure you have **Node.js 18+** and **npm** installed on your system.
-
-### 2. Clone Repository
-```bash
-git clone https://github.com/kawser0x/Fitness-For-Life-Client.git
-cd Fitness-For-Life-Client
+```mermaid
+sequenceDiagram
+  participant M as Member
+  participant N as Next.js
+  participant S as Stripe Checkout
+  participant A as Booking API
+  M->>N: Select a class
+  N->>S: Create checkout session
+  S-->>N: Return checkout URL
+  N-->>M: Redirect to Stripe
+  M->>N: Return through success URL
+  N->>S: Retrieve session
+  N->>A: Submit booking with transaction reference
+  N-->>M: Redirect to booked classes
 ```
 
-### 3. Install Dependencies
-```bash
+| Code | Responsibility |
+| --- | --- |
+| [Checkout route](src/app/api/checkout_sessions/route.js) | Accept JSON or form data and convert the class price to US cents. |
+| [Return route](src/app/api/checkout_sessions/success/route.js) | Read session metadata and send the class and transaction details to the API. |
+| [Member dashboard](src/app/dashboard/user/booked-classes/page.jsx) | Show the member's booked classes. |
+
+**Payment limitation.** The current flow depends on the browser returning after checkout. Closing the tab can leave a payment without a booking. Use test mode for development. Before accepting real payments, look up the price on the server, verify payment status and reconcile signed webhook events using a unique transaction reference.
+
+## Run locally
+
+Use Node.js 24, npm, a development MongoDB instance and the [companion API](https://github.com/kawser0x/fitness-for-life-server). Start the API first and match the two public API URLs below to its origin.
+
+```sh
 npm install
 ```
 
-### 4. Configure Environment Variables
-Create a `.env` file in the root directory:
-```env
+Create an untracked `.env.local` in this directory. Replace the example values before starting.
+
+```dotenv
+MONGODB_URI=mongodb://127.0.0.1:27017/fitnessforlife
+BETTER_AUTH_URL=http://localhost:3000
+BETTER_AUTH_SECRET=replace-with-a-random-secret
+NEXT_PUBLIC_BACKEND_URL=http://localhost:5000
 NEXT_PUBLIC_API_URL=http://localhost:5000
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_your_stripe_publishable_key
-NEXT_PUBLIC_IMGBB_API_KEY=c3f15c7e0c46645367b1297e68e4c029
+STRIPE_SECRET_KEY=replace-with-a-stripe-test-key
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+NEXT_PUBLIC_IMGBB_API_KEY=
 ```
 
-### 5. Run Development Server
-```bash
-npm run dev
-```
-Open [http://localhost:3000](http://localhost:3000) with your browser.
+The [auth adapter](src/lib/auth.js) uses the `fitnessforlife` database. Configure Google credentials for Google sign-in and an ImgBB key for image uploads. Values prefixed with `NEXT_PUBLIC_` are visible in the browser.
 
----
+Run `npm run dev`, open [the class catalog](http://localhost:3000/classes) and select a class. For a production build, run `npm run build` followed by `npm start`.
 
-## 📦 Production Build
+## Run the checks
 
-To test the production build locally:
-```bash
-npm run build
-npm run start
+The [checkout tests](tests/checkout.test.mjs) call the route with both JSON and form submissions. They verify amounts, class metadata and redirects using an in-memory Stripe substitute. No payments or network requests are made. Run from the repository root with Node.js 24.
+
+```sh
+node --test tests/checkout.test.mjs
 ```
 
----
+## License
 
-## 📄 License
-This project is licensed under the **ISC License**.
+ISC License.

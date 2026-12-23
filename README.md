@@ -64,10 +64,10 @@ Run `npm run dev`, open [the class catalog](http://localhost:3000/classes) and s
 
 ## Run the checks
 
-The [checkout tests](tests/checkout.test.mjs) call the route with both JSON and form submissions. They verify amounts, class metadata and redirects using an in-memory Stripe substitute. No payments or network requests are made. Run from the repository root with Node.js 24.
+The [payment flow tests](tests/payment-flow.test.mjs) run the checkout and return routes together. A fake Stripe session carries the class metadata to a local HTTP booking server. The tests check when a booking is submitted and which transaction reaches the API. The [checkout tests](tests/checkout.test.mjs) cover JSON and form input. No real payments are made. Run from the repository root with Node.js 24.
 
 ```sh
-node --test tests/checkout.test.mjs
+node --test tests/checkout.test.mjs tests/payment-flow.test.mjs
 ```
 
 ## License
